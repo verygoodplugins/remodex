@@ -79,12 +79,10 @@ struct RevenueCatPaywallView: View {
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(spacing: 16) {
                         header
-                        
                         featureCard
                     }
-                    .padding(.horizontal, 20)
-             
                     .padding(.bottom, 16)
+                    .readableContentWidth(720, horizontalPadding: 20)
                 }
 
                 Spacer(minLength: 0)
@@ -280,6 +278,8 @@ struct RevenueCatPaywallView: View {
         }
         .padding(.horizontal, 20)
         .padding(.top, 10)
+        .frame(maxWidth: 720)
+        .frame(maxWidth: .infinity)
         .overlay(alignment: .top) {
             LinearGradient(
                 colors: [Color.secondary.opacity(0.1), .clear],

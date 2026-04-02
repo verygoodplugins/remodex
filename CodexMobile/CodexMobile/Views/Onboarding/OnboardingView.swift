@@ -104,6 +104,8 @@ struct OnboardingView: View {
 
             OpenSourceBadge(style: .light)
         }
+        .frame(maxWidth: 560)
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, 24)
         .padding(.bottom, 12)
         .background(

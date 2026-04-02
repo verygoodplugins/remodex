@@ -12,6 +12,7 @@ struct ContentView: View {
     @Environment(SubscriptionService.self) private var subscriptions
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     @State private var viewModel = ContentViewModel()
     @State private var isSidebarOpen = false
@@ -28,7 +29,15 @@ struct ContentView: View {
     @State private var threadCompletionBannerDismissTask: Task<Void, Never>?
     @AppStorage("codex.hasSeenOnboarding") private var hasSeenOnboarding = false
 
-    private let sidebarWidth: CGFloat = 330
+    private enum AppShellLayoutMode {
+        case compact
+        case regular
+    }
+
+    private let compactSidebarWidth: CGFloat = 330
+    private let regularSidebarMinWidth: CGFloat = 340
+    private let regularSidebarMaxWidth: CGFloat = 420
+    private let regularLayoutMinWidth: CGFloat = 900
     // Lets the drawer gesture start a bit inside the content instead of only on the bezel edge.
     private let sidebarOpenActivationWidth: CGFloat = 80
     private static let sidebarSpring = Animation.spring(response: 0.35, dampingFraction: 0.85)
@@ -224,43 +233,69 @@ struct ContentView: View {
         )
     }
 
-    private var effectiveSidebarWidth: CGFloat {
-        isSearchActive ? UIScreen.main.bounds.width : sidebarWidth
-    }
-
     private var mainAppBody: some View {
-        ZStack(alignment: .leading) {
-            if sidebarVisible {
-                SidebarView(
-                    selectedThread: $selectedThread,
-                    showSettings: $showSettings,
-                    isSearchActive: $isSearchActive,
-                    onClose: { closeSidebar() }
-                )
-                .frame(width: effectiveSidebarWidth)
-                .animation(.easeInOut(duration: 0.25), value: isSearchActive)
+        GeometryReader { geometry in
+            let layoutMode = resolvedShellLayoutMode(for: geometry.size)
+            let sidebarWidth = resolvedSidebarWidth(for: layoutMode, containerWidth: geometry.size.width)
+
+            Group {
+                if layoutMode == .regular {
+                    HStack(spacing: 0) {
+                        SidebarView(
+                            selectedThread: $selectedThread,
+                            showSettings: $showSettings,
+                            isSearchActive: $isSearchActive,
+                            onClose: {}
+                        )
+                        .frame(width: sidebarWidth)
+
+                        Divider()
+
+                        mainNavigationLayer(showsSidebarToggle: false)
+                    }
+                } else {
+                    ZStack(alignment: .leading) {
+                        if compactSidebarVisible {
+                            SidebarView(
+                                selectedThread: $selectedThread,
+                                showSettings: $showSettings,
+                                isSearchActive: $isSearchActive,
+                                onClose: { closeSidebar() }
+                            )
+                            .frame(width: sidebarWidth)
+                            .animation(.easeInOut(duration: 0.25), value: isSearchActive)
+                        }
+
+                        mainNavigationLayer(showsSidebarToggle: true)
+                            .offset(x: compactContentOffset(for: sidebarWidth))
+
+                        if compactSidebarVisible {
+                            (colorScheme == .dark ? Color.white : Color.black)
+                                .opacity(compactContentDimOpacity(for: sidebarWidth))
+                                .ignoresSafeArea()
+                                .offset(x: compactContentOffset(for: sidebarWidth))
+                                .allowsHitTesting(isSidebarOpen)
+                                .onTapGesture { closeSidebar() }
+                        }
+                    }
+                    .simultaneousGesture(edgeDragGesture)
+                }
             }
-
-            mainNavigationLayer
-                .offset(x: contentOffset)
-
-            if sidebarVisible {
-                (colorScheme == .dark ? Color.white : Color.black)
-                    .opacity(contentDimOpacity)
-                    .ignoresSafeArea()
-                    .offset(x: contentOffset)
-                    .allowsHitTesting(isSidebarOpen)
-                    .onTapGesture { closeSidebar() }
+            .frame(width: geometry.size.width, height: geometry.size.height, alignment: .leading)
+            .onAppear {
+                handleShellLayoutModeChange(layoutMode)
+            }
+            .onChange(of: layoutMode) { _, newValue in
+                handleShellLayoutModeChange(newValue)
             }
         }
-        .simultaneousGesture(edgeDragGesture)
     }
 
     // MARK: - Layers
 
-    private var mainNavigationLayer: some View {
+    private func mainNavigationLayer(showsSidebarToggle: Bool) -> some View {
         NavigationStack(path: $navigationPath) {
-            mainContent
+            mainContent(showsSidebarToggle: showsSidebarToggle)
                 .adaptiveNavigationBar()
                 .navigationDestination(for: String.self) { destination in
                     if destination == "settings" {
@@ -273,7 +308,7 @@ struct ContentView: View {
     }
 
     @ViewBuilder
-    private var mainContent: some View {
+    private func mainContent(showsSidebarToggle: Bool) -> some View {
         if let thread = selectedThread {
             TurnView(thread: thread)
                 .id(thread.id)
@@ -283,8 +318,10 @@ struct ContentView: View {
                     }
                 })
                 .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
-                        hamburgerButton
+                    if showsSidebarToggle {
+                        ToolbarItem(placement: .topBarLeading) {
+                            hamburgerButton
+                        }
                     }
                 }
         } else {
@@ -325,8 +362,10 @@ struct ContentView: View {
                 }
             }
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    hamburgerButton
+                if showsSidebarToggle {
+                    ToolbarItem(placement: .topBarLeading) {
+                        hamburgerButton
+                    }
                 }
             }
         }
@@ -349,21 +388,48 @@ struct ContentView: View {
 
     // MARK: - Sidebar Geometry
 
-    private var sidebarVisible: Bool {
+    private var compactSidebarVisible: Bool {
         isSidebarOpen || sidebarDragOffset > 0
     }
 
-    private var contentOffset: CGFloat {
+    private func compactContentOffset(for sidebarWidth: CGFloat) -> CGFloat {
         if isSidebarOpen {
-            return max(0, effectiveSidebarWidth + sidebarDragOffset)
+            return max(0, sidebarWidth + sidebarDragOffset)
         } else {
             return max(0, sidebarDragOffset)
         }
     }
 
-    private var contentDimOpacity: Double {
-        let progress = min(1, contentOffset / effectiveSidebarWidth)
+    private func compactContentDimOpacity(for sidebarWidth: CGFloat) -> Double {
+        let progress = min(1, compactContentOffset(for: sidebarWidth) / max(sidebarWidth, 1))
         return 0.08 * progress
+    }
+
+    private func resolvedShellLayoutMode(for containerSize: CGSize) -> AppShellLayoutMode {
+        guard horizontalSizeClass == .regular, containerSize.width >= regularLayoutMinWidth else {
+            return .compact
+        }
+        return .regular
+    }
+
+    private func resolvedSidebarWidth(for layoutMode: AppShellLayoutMode, containerWidth: CGFloat) -> CGFloat {
+        switch layoutMode {
+        case .compact:
+            return isSearchActive ? containerWidth : compactSidebarWidth
+        case .regular:
+            return min(max(containerWidth * 0.28, regularSidebarMinWidth), regularSidebarMaxWidth)
+        }
+    }
+
+    private func handleShellLayoutModeChange(_ layoutMode: AppShellLayoutMode) {
+        guard layoutMode == .regular else {
+            return
+        }
+
+        if isSidebarOpen || sidebarDragOffset != 0 {
+            isSidebarOpen = false
+            sidebarDragOffset = 0
+        }
     }
 
     // MARK: - Gestures
@@ -385,7 +451,7 @@ struct ContentView: View {
             .onEnded { value in
                 guard navigationPath.isEmpty else { return }
 
-                let currentWidth = effectiveSidebarWidth
+                let currentWidth = compactSidebarWidth
                 let threshold = currentWidth * 0.4
 
                 if !isSidebarOpen {

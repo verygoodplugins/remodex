@@ -60,6 +60,18 @@ private struct AdaptiveToolbarItemModifier<S: Shape>: ViewModifier {
     }
 }
 
+private struct ReadableContentWidthModifier: ViewModifier {
+    let maxWidth: CGFloat
+    let horizontalPadding: CGFloat
+
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: maxWidth)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, horizontalPadding)
+    }
+}
+
 // MARK: - View extensions
 
 enum AdaptiveGlassStyle {
@@ -81,5 +93,9 @@ extension View {
 
     func adaptiveToolbarItem(in shape: some Shape) -> some View {
         modifier(AdaptiveToolbarItemModifier(shape: shape))
+    }
+
+    func readableContentWidth(_ maxWidth: CGFloat, horizontalPadding: CGFloat = 0) -> some View {
+        modifier(ReadableContentWidthModifier(maxWidth: maxWidth, horizontalPadding: horizontalPadding))
     }
 }

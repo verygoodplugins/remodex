@@ -59,13 +59,12 @@ struct SubscriptionGateView: View {
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(spacing: 28) {
                         hero
-                            .padding(.horizontal, 20)
                         featureList
                         pricingCard
-                            .padding(.horizontal, 20)
                     }
                     .padding(.top, 40)
                     .padding(.bottom, 24)
+                    .readableContentWidth(920, horizontalPadding: 20)
                 }
 
                 bottomBar
@@ -337,6 +336,8 @@ struct SubscriptionGateView: View {
 
             OpenSourceBadge(style: colorScheme == .dark ? .light : .dark)
         }
+        .frame(maxWidth: 720)
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, 24)
         .padding(.bottom, 12)
         .background(

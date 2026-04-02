@@ -8,6 +8,8 @@ import AVFoundation
 import SwiftUI
 
 struct QRScannerView: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
     let onBack: (() -> Void)?
     let onScan: (CodexPairingQRPayload) -> Void
 
@@ -113,6 +115,8 @@ struct QRScannerView: View {
 
             Spacer()
         }
+        .frame(maxWidth: 560)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 24)
     }
 
@@ -190,7 +194,7 @@ struct QRScannerView: View {
 
             RoundedRectangle(cornerRadius: 20)
                 .stroke(Color.white.opacity(0.6), lineWidth: 2)
-                .frame(width: 250, height: 250)
+                .frame(width: scannerGuideSize, height: scannerGuideSize)
 
             Text("Scan QR code from Remodex CLI")
                 .font(AppFont.subheadline(weight: .medium))
@@ -223,6 +227,11 @@ struct QRScannerView: View {
             }
             .buttonStyle(.borderedProminent)
         }
+        .readableContentWidth(420, horizontalPadding: 24)
+    }
+
+    private var scannerGuideSize: CGFloat {
+        horizontalSizeClass == .regular ? 320 : 250
     }
 
     // Keeps permission-prompt teardown on the main actor so backing out mid-prompt

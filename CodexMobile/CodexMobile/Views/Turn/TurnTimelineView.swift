@@ -99,6 +99,7 @@ struct TurnTimelineView<EmptyState: View, Composer: View>: View {
                         }
                         .padding(.horizontal, 16)
                         .padding(.top, 12)
+                        .readableContentWidth(860)
 
                         // Keep bottom anchor outside the message stack so it is always laid out.
                         Color.clear
@@ -324,9 +325,10 @@ struct TurnTimelineView<EmptyState: View, Composer: View>: View {
                     .font(AppFont.body())
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
-                    .padding(.horizontal, 28)
+                    .padding(.horizontal, 12)
                 Spacer()
             }
+            .readableContentWidth(420, horizontalPadding: 24)
         } else {
             emptyState()
         }
@@ -347,6 +349,7 @@ struct TurnTimelineView<EmptyState: View, Composer: View>: View {
         }
 
         return footerContent
+            .readableContentWidth(860)
             // Let the composer own vertical drags so internal text scrolling
             // does not compete with keyboard-dismiss gestures on the footer.
             .overlay(alignment: .top) {

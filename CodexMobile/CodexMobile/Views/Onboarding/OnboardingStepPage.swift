@@ -85,6 +85,8 @@ struct OnboardingStepPage: View {
                         OnboardingCommandCard(command: command)
                     }
                 }
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
                 .padding(.horizontal, 28)
 
                 Spacer()
