@@ -66,6 +66,8 @@ struct OnboardingWelcomePage: View {
                     }
                     .foregroundStyle(.white.opacity(0.5))
                 }
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
                 .padding(.horizontal, 28)
                 .padding(.bottom, 28)
             }

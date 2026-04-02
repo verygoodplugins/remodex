@@ -11,6 +11,7 @@ enum AppEnvironment {
     private static let revenueCatPublicAPIKeyInfoPlistKey = "REVENUECAT_PUBLIC_API_KEY"
     private static let revenueCatEntitlementNameInfoPlistKey = "REVENUECAT_ENTITLEMENT_NAME"
     private static let revenueCatDefaultOfferingIDInfoPlistKey = "REVENUECAT_DEFAULT_OFFERING_ID"
+    private static let officialPublicBundleIdentifier = "com.emanueledipietro.Remodex"
 
     // Open-source builds should provide an explicit relay instead of silently
     // pointing at a hosted service the user does not control.
@@ -38,6 +39,16 @@ enum AppEnvironment {
         resolvedString(forInfoPlistKey: revenueCatDefaultOfferingIDInfoPlistKey) ?? "default"
     }
 
+    // Internal builds should stay usable even though App Store purchases do not
+    // transfer to org-signed, simulator, or development-provisioned binaries.
+    static var allowsAutomaticProAccessForInternalBuilds: Bool {
+        allowsAutomaticProAccess(
+            bundleIdentifier: Bundle.main.bundleIdentifier,
+            hasEmbeddedProvisioningProfile: Bundle.main.path(forResource: "embedded", ofType: "mobileprovision") != nil,
+            isSimulator: ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] != nil
+        )
+    }
+
     // Legal links shown in the paywall footer and Settings.
     // Keep these pointed at a public source-of-truth until the website serves dedicated legal routes.
     static let privacyPolicyURL = URL(
@@ -46,6 +57,25 @@ enum AppEnvironment {
     static let termsOfUseURL = URL(
         string: "https://github.com/Emanuele-web04/remodex/blob/main/Legal/TERMS_OF_USE.md"
     )!
+}
+
+extension AppEnvironment {
+    static func allowsAutomaticProAccess(
+        bundleIdentifier: String?,
+        hasEmbeddedProvisioningProfile: Bool,
+        isSimulator: Bool
+    ) -> Bool {
+        if isSimulator || hasEmbeddedProvisioningProfile {
+            return true
+        }
+
+        guard let bundleIdentifier = bundleIdentifier?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !bundleIdentifier.isEmpty else {
+            return false
+        }
+
+        return bundleIdentifier != officialPublicBundleIdentifier
+    }
 }
 
 private extension AppEnvironment {

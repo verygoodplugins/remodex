@@ -305,8 +305,7 @@ private struct AccessoryBackedEmptyState: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
-            .frame(maxWidth: 320)
-            .padding(.horizontal, 24)
+            .readableContentWidth(420, horizontalPadding: 24)
 
             Spacer()
         }

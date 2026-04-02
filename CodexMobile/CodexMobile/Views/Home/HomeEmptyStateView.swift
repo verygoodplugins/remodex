@@ -97,7 +97,7 @@ struct HomeEmptyStateView<AuthSection: View>: View {
 
                 authSection()
             }
-            .frame(maxWidth: 280)
+            .readableContentWidth(420, horizontalPadding: 24)
 
             Spacer()
         }

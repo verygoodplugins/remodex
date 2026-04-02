@@ -32,6 +32,7 @@ struct SettingsView: View {
                 connectionSection
             }
             .padding()
+            .readableContentWidth(760)
         }
         .font(AppFont.body())
         .navigationTitle("Settings")

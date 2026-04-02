@@ -1176,7 +1176,18 @@ final class TurnTimelineReducerTests: XCTestCase {
             stoppedTurnIDs: []
         )
 
-        XCTAssertEqual(blockInfo, ["Completed response"])
+        XCTAssertEqual(
+            blockInfo,
+            [
+                AssistantBlockAccessoryState(
+                    copyText: "Completed response",
+                    showsRunningIndicator: false,
+                    blockDiffText: nil,
+                    blockDiffEntries: nil,
+                    blockRevertPresentation: nil
+                ),
+            ]
+        )
     }
 
     func testAssistantBlockInfoHidesCopyWhenLatestRunStopped() {
